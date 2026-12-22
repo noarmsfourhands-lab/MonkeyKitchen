@@ -30,7 +30,10 @@ const HOST = '127.0.0.1';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = path.join(ROOT, 'web');
 const VERSION = (() => { try { return String(JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).version || ''); } catch { return ''; } })();
-const IDLE_EXIT_MS = 12 * 60 * 60 * 1000;
+// With no hook events the kitchen closes itself: after 10 minutes when nobody has the page open, after an hour when
+// somebody does. The next hook event starts it again and recover.mjs rebuilds the session from its transcript.
+const IDLE_EXIT_MS = Number(process.env.MONKEY_KITCHEN_IDLE_EXIT_MS) || 10 * 60 * 1000;
+const IDLE_EXIT_WATCHED_MS = Math.max(IDLE_EXIT_MS, 60 * 60 * 1000);
 const SESSION_IDLE_MS = 12 * 60 * 60 * 1000;
 const ENDED_KEEP_MS = 30 * 60 * 1000;
 const STALE_MS = Number(process.env.MONKEY_KITCHEN_STALE_MS) || 15 * 60 * 1000;
@@ -811,8 +814,11 @@ server.listen(PORT, HOST, () => listen6(() => {
 
 // Settle stale cooks and chefs (MONKEY_KITCHEN_SWEEP_MS, default 20 s).
 setInterval(sweep, SWEEP_MS).unref?.();
-// Keep SSE connections alive with a fresh frame, and close up after a long quiet spell.
+// Keep SSE connections alive with a fresh frame.
 setInterval(() => {
   flush(true);
-  if (Date.now() - lastEventAt > IDLE_EXIT_MS && clients.size === 0) process.exit(0);
 }, KEEPALIVE_MS).unref?.();
+// Close up after a quiet spell, so no kitchen is left running behind a session that was closed or killed.
+setInterval(() => {
+  if (Date.now() - lastEventAt > (clients.size ? IDLE_EXIT_WATCHED_MS : IDLE_EXIT_MS)) process.exit(0);
+}, Math.min(KEEPALIVE_MS, IDLE_EXIT_MS)).unref?.();

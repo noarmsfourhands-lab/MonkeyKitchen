@@ -1,12 +1,12 @@
 # 🐵 Monkey Kitchen
 
-A Claude Code plugin that turns your session into a kitchen brigade of monkey chefs. The main session is the Head Chef; eleven cooks take the tickets it hands out: ten on Opus, and the Sous Chef on your main model. A local page shows the kitchen live while you prompt as usual, with a running tab of what the work cost.
+A Claude Code plugin that turns your session into a kitchen brigade of monkey chefs. The main session is the Head Chef; eleven cooks on cheaper models take the tickets worth handing out: four on Haiku, five on Sonnet, two on Opus. A local page shows the kitchen live while you prompt as usual, with a running tab of what the work cost.
 
 No API key and no npm dependencies. It needs Node 18 or newer on your PATH as node (Claude Code's native installer does not include Node; check with node --version).
 
 ## What it does
 
-- **Routes work to the right cook, many at once.** At session start the plugin gives the Head Chef a short set of rules: which cook gets which kind of ticket, how to keep many tickets cooking in parallel, when to do the work itself, and when to escalate.
+- **Routes work to the cheapest cook that fits.** At session start the plugin gives the Head Chef a short set of rules: do small work itself, which cook gets which kind of ticket, how to keep tickets small and few, and when to escalate.
 - **Shows the kitchen.** Hooks forward session events to a small local server, and a page on http://localhost:4747 animates whoever is working. Open that address in your browser; no key or link is needed (see [The key](#the-key) for what that means).
 - **Keeps a tab.** Token counts per model tier are read from the session transcripts and priced at API list prices, next to an estimate of the same tokens at the Head Chef's price.
 
@@ -14,27 +14,27 @@ No API key and no npm dependencies. It needs Node 18 or newer on your PATH as no
 
 | Station | Agent | Model | Effort | Job |
 |---|---|---|---|---|
-| Head Chef | your main session | whatever you run (Fable recommended) | yours | Splits the order, keeps many tickets cooking at once, checks the plate |
-| Sous Chef | `sous-chef` | your main model (inherit) | xhigh | Design decisions, plans, root cause of bugs (can run commands to reproduce, never edits) |
+| Head Chef | your main session | whatever you run (Fable recommended) | yours | Does the small work itself, hands out the rest, checks the plate |
+| Sous Chef | `sous-chef` | Opus | high | Design decisions, plans, root cause of bugs (can run commands to reproduce, never edits) |
 | Senior Cook | `chef-de-partie` | Opus | high | Hard build work in any layer: subtle logic, concurrency, wide refactors, cross-layer features |
-| Health Inspector | `inspector` | Opus | high | Independent review of a finished change for bugs, security, and fit to the goal (never edits) |
-| Pastry Chef | `frontend-cook` | Opus | medium | Front-end work |
-| Grill Cook | `backend-cook` | Opus | medium | Back-end work |
-| Line Cook | `line-cook` | Opus | medium | Other build work: scripts, config, tooling |
-| Taster | `taster` | Opus | medium | Runs tests and checks, writes tests when asked |
-| Prep Cook | `prep-cook` | Opus | medium | Finds and reads code, with quoted evidence (never edits) |
-| Runner | `runner` | Opus | medium | Web and docs lookups |
-| Menu Scribe | `scribe` | Opus | medium | Docs for existing code |
-| Dishwasher | `dishwasher` | Opus | low | Mechanical cleanup |
+| Health Inspector | `inspector` | Sonnet | high | Independent review of a finished change for bugs, security, and fit to the goal (never edits) |
+| Pastry Chef | `frontend-cook` | Sonnet | medium | Front-end work |
+| Grill Cook | `backend-cook` | Sonnet | medium | Back-end work |
+| Line Cook | `line-cook` | Sonnet | medium | Other build work: scripts, config, tooling |
+| Taster | `taster` | Sonnet | medium | Runs tests and checks, writes tests when asked |
+| Prep Cook | `prep-cook` | Haiku | medium | Finds and reads code, with quoted evidence (never edits) |
+| Runner | `runner` | Haiku | medium | Web and docs lookups |
+| Menu Scribe | `scribe` | Haiku | medium | Docs for existing code |
+| Dishwasher | `dishwasher` | Haiku | low | Mechanical cleanup |
 | Stagiaire | any other agent | varies | varies | Where agents from outside the brigade show up |
 
-Cooks cannot spawn other cooks, so the Head Chef is the only one handing out tickets. It can run several cooks of the same kind at once, and can change a cook's effort or model for a single ticket (the Agent tool's `effort` and `model` parameters). The kitchen shows the tier a cook actually ran on.
+Cooks cannot spawn other cooks, so the Head Chef is the only one handing out tickets. It runs at most three cooks at once, and usually one. The Agent tool's `effort` and `model` parameters can change a cook for a single ticket, but the rules tell the Head Chef to do that only when you ask. The kitchen shows the tier a cook actually ran on.
 
-Every cook except the Sous Chef runs on Opus; the Sous Chef runs on your main model. What varies is the effort level: low for mechanical work and plain lookups, medium for reading, docs and well-specified building, high and above for hard building, review and planning. The brigade is tuned for accuracy and speed first, and saves usage by keeping work out of the Head Chef's context and by not over-thinking easy tickets. To change a cook, edit the `model:` and `effort:` lines in its `agents/*.md` file.
+The brigade is tuned to be right first and light on usage second: mechanical work, lookups, reading and docs go to Haiku, well-specified building, checks and review to Sonnet, and only the two escalation cooks (Senior Cook, Sous Chef) run on Opus. The Head Chef does anything small itself, because a cook costs tokens for its whole run. Every cook is told to keep its output and its report short, to run commands in the foreground, and to leave no process running when it reports. To change a cook, edit the `model:` and `effort:` lines in its `agents/*.md` file.
 
 ## How the Head Chef works
 
-The rules are in brigade/head-chef.md, injected at session start and again after compaction. In short: it does small jobs and decisions itself, splits the rest into tickets that never share a file, sends them all at once, matches the cook to the difficulty, passes forward what earlier cooks found, checks each wave's reports against the tree, and has risky changes reviewed before telling you it's done.
+The rules are in brigade/head-chef.md, injected at session start and again after compaction. In short: it does the work itself unless a ticket saves more than it costs, keeps tickets small and never sharing a file, runs at most three cooks at once, picks the cheapest cook that fits, runs the full checks once per piece of work, has only risky changes reviewed, and stops any cook (and anything it started) that runs on past its ticket.
 
 ## What you see
 
@@ -58,8 +58,8 @@ The Health Inspector patrols with a clipboard, a failed tool call smashes a plat
 ## Requirements and cost
 
 - Node 18+ on PATH as `node`. Without it every hook fails: no kitchen view, and the Head Chef gets no rules.
-- Opus access for the cooks; Fable recommended for your main session (the Sous Chef runs on it).
-- The cooks run on Opus (the Sous Chef on your main model) and the Head Chef runs up to about ten at once, so a big job uses plan limits faster than a single session. The rules add about 1,700 tokens to each session.
+- Access to Haiku, Sonnet and Opus for the cooks; Fable recommended for your main session.
+- Cooks still cost tokens: each one reads its own way into the project. The rules keep that down (small work stays with the Head Chef, at most three cooks at once, cheaper models), but a big job can still use more than a single session would. The rules add about 1,900 tokens to each session.
 - Privacy: hooks send only the fields the kitchen uses, never file contents or command output, and only to 127.0.0.1. The server makes no outbound calls and writes one file, the key. While it starts the server, a hook also keeps a short-lived lock file in the system temp folder.
 
 ## Install
@@ -96,6 +96,7 @@ This plays a scripted service through the real hook relay, with a fake transcrip
 |---|---|
 | `MONKEY_KITCHEN_PORT` | Port for the server and page. Default `4747`. |
 | `MONKEY_KITCHEN_ROUTING=off` | Keep the visualization but don't give the Head Chef the routing rules. |
+| `MONKEY_KITCHEN_IDLE_EXIT_MS` | How long the server stays up with no session events before it closes itself. Default 600000 (10 minutes); with the page open in a browser it waits at least an hour. The next session event starts it again. |
 | `MONKEY_KITCHEN_STALE_MS` | How long a cook can be silent before it is shown as quiet. Five times that, it is shown as lost. Default 900000 (15 minutes). |
 | `MONKEY_KITCHEN_TOKEN` | The hooks' key, as 32 hex characters, used by the hooks and the server instead of the key file. When unset or not 32 hex characters, the key file is used (see [The key](#the-key)). |
 

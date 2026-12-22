@@ -1,6 +1,6 @@
 {
   "name": "monkey-kitchen",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "description": "A brigade of monkey chefs for Claude Code, with a live animated kitchen.",

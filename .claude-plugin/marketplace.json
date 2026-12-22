@@ -6,7 +6,7 @@
     {
       "name": "monkey-kitchen",
       "source": "./",
-      "description": "Your main session becomes Head Chef over ten Opus cooks and a Sous Chef on your main model, with a live kitchen view at http://localhost:4747.",
+      "description": "Your main session becomes Head Chef over eleven cooks on cheaper models (Haiku, Sonnet, two on Opus), with a live kitchen view at http://localhost:4747.",
       "homepage": "https://github.com/noarmsfourhands-lab/MonkeyKitchen"
     }
   ]

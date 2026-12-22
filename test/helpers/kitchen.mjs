@@ -56,7 +56,7 @@ export async function freePort() {
 // `extra` says otherwise; a key set to undefined in `extra` is removed.
 export function childEnv(extra = {}) {
   const env = { ...process.env };
-  for (const k of ['CLAUDE_PROJECT_DIR', 'MONKEY_KITCHEN_PORT', 'MONKEY_KITCHEN_STALE_MS', 'MONKEY_KITCHEN_SWEEP_MS', 'MONKEY_KITCHEN_ROUTING', 'MONKEY_KITCHEN_TOKEN', 'MONKEY_KITCHEN_RECOVER_DELAY_MS', 'MONKEY_KITCHEN_NO_V6', 'MK_TEST_PIDFILE', 'MK_TEST_CWDFILE', 'MK_TEST_STARTFILE', 'NODE_TEST_CONTEXT', 'NODE_OPTIONS']) delete env[k];
+  for (const k of ['CLAUDE_PROJECT_DIR', 'MONKEY_KITCHEN_PORT', 'MONKEY_KITCHEN_STALE_MS', 'MONKEY_KITCHEN_SWEEP_MS', 'MONKEY_KITCHEN_ROUTING', 'MONKEY_KITCHEN_TOKEN', 'MONKEY_KITCHEN_RECOVER_DELAY_MS', 'MONKEY_KITCHEN_NO_V6', 'MONKEY_KITCHEN_IDLE_EXIT_MS', 'MK_TEST_PIDFILE', 'MK_TEST_CWDFILE', 'MK_TEST_STARTFILE', 'NODE_TEST_CONTEXT', 'NODE_OPTIONS']) delete env[k];
   const out = { ...env, MONKEY_KITCHEN_TOKEN: TEST_TOKEN, ...extra };
   for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
   return out;
